@@ -10,6 +10,12 @@ async function startServer() {
     console.log(`Swagger UI docs available at http://localhost:${env.port}/api-docs`);
   });
 
+  // Keep the pooled DB connection warm so the first request after idle time doesn't fail
+  const keepAlive = setInterval(() => {
+    prisma.$queryRaw`SELECT 1`.catch(() => {});
+  }, 4 * 60 * 1000);
+  keepAlive.unref();
+
   const shutdown = async (signal) => {
     console.log(`Received ${signal}. Shutting down gracefully...`);
     server.close(async () => {

@@ -12,10 +12,15 @@
   --color-storefront-placeholder: #858585;
   --color-storefront-border: #c9c9c9;
   --color-storefront-sale: #a92720;
+  --color-storefront-accent: #a92720;
   --color-storefront-danger: #b42318;
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: var(--font-sans);
   }
@@ -27,5 +32,48 @@
   h5,
   h6 {
     font-family: var(--font-heading);
+  }
+}
+
+@layer utilities {
+  /* Line-clamping shorthands */
+  .line-clamp-1 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .line-clamp-2 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .line-clamp-3 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  /* Thin scrollbar for panels/drawers */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-storefront-border) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: var(--color-storefront-border);
+    border-radius: 9999px;
   }
 }

@@ -92,3 +92,8 @@ temp/
 .stylelintcache
 .parcel-cache/
 .turbo/
+
+
+DEPLOYMENT.md
+render.yaml
+API-DOCS.md

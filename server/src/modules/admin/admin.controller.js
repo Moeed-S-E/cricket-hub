@@ -2,6 +2,12 @@ const asyncHandler = require('../../utils/asyncHandler');
 const { sendSuccess } = require('../../utils/apiResponse');
 const adminService = require('./admin.service');
 const reviewService = require('../reviews/review.service');
+const uploadService = require('./upload.service');
+
+const uploadImage = asyncHandler(async (req, res) => {
+  const image = await uploadService.uploadImage(req.body, req.headers['content-type']);
+  return sendSuccess(res, { statusCode: 201, message: 'Image uploaded', data: image });
+});
 
 const getDashboard = asyncHandler(async (req, res) => {
   const dashboard = await adminService.getDashboard(req.validated.query);
@@ -76,6 +82,7 @@ const deleteReview = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  uploadImage,
   getDashboard,
   listOrders,
   updateOrderStatus,

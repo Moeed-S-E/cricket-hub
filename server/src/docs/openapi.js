@@ -70,8 +70,8 @@ const openApiSpec = {
   },
   servers: [
     {
-      url: `http://localhost:${env.port}/api/v1`,
-      description: 'Local Development Server (v1)',
+      url: `${process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_API_URL || `http://localhost:${env.port}`}/api/v1`,
+      description: process.env.RENDER_EXTERNAL_URL ? 'Production Server (v1)' : 'Local Development Server (v1)',
     },
   ],
   tags: [

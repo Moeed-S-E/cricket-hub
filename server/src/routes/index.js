@@ -11,7 +11,12 @@ const orderRoutes = require('../modules/orders/order.routes');
 const profileRoutes = require('../modules/profile/profile.routes');
 const adminRoutes = require('../modules/admin/admin.routes');
 
+const { responseCache, invalidateOnWrite } = require('../middlewares/cache.middleware');
+
 const router = express.Router();
+
+router.use(invalidateOnWrite);
+router.use(['/categories', '/brands', '/products'], responseCache);
 
 router.get('/health', async (_req, res, next) => {
   try {

@@ -18,6 +18,9 @@ const router = express.Router();
 
 router.use(authenticate, requireRole('admin'));
 
+// Raw image body (one file per request); expects Content-Type: image/*
+router.post('/uploads', express.raw({ type: 'image/*', limit: '10mb' }), adminController.uploadImage);
+
 router.get(
   '/dashboard',
   validate({ query: adminDashboardQuerySchema }),
