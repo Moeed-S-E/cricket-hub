@@ -343,7 +343,7 @@ function ReviewStep({ items, summary, notes, onNotes }) {
         </h3>
         <ul className="grid gap-3">
           {items.map((item) => {
-            const image = imageUrl(item.product?.images?.[0]) ?? item.product?.image ?? null
+            const image = imageUrl(item.product?.images?.[0]) ?? imageUrl(item.product?.image) ?? null
             const name = item.product?.name ?? 'Product'
             return (
               <li key={item.id} className="flex items-center gap-3">

@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import api from '../lib/api'
+import { logoutUser } from './authSlice'
 
 export const fetchCart = createAsyncThunk(
   'cart/fetchCart',
@@ -128,6 +129,12 @@ const cartSlice = createSlice({
       .addCase(syncCart.pending, handlePending)
       .addCase(syncCart.fulfilled, handleCartFulfilled)
       .addCase(syncCart.rejected, handleRejected)
+
+      .addCase(logoutUser.pending, (state) => {
+        state.items = []
+        state.summary = null
+        state.loading = false
+      })
   },
 })
 

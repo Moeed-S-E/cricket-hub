@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import toast from 'react-hot-toast'
+import { Heart } from 'lucide-react'
 import { fetchProduct, selectCurrentProduct, selectProductsLoading } from '../store/productSlice'
 import { addToCart } from '../store/cartSlice'
 import { addToWishlist, removeFromWishlist, selectIsInWishlist } from '../store/wishlistSlice'
@@ -47,7 +48,7 @@ function StockBadge({ status }) {
   if (status === 'OUT_OF_STOCK')
     return <Badge variant="outline" className="text-storefront-muted">Out of Stock</Badge>
   if (status === 'LOW_STOCK')
-    return <Badge className="bg-yellow-100 text-yellow-800 border border-yellow-300">Low Stock</Badge>
+    return <Badge className="bg-yellow-100 text-yellow-800 ">Low Stock</Badge>
   return <Badge className="bg-green-100 text-green-800 border border-green-300">In Stock</Badge>
 }
 
@@ -158,6 +159,7 @@ export default function ProductDetailPage() {
   const [reviews, setReviews] = useState([])
   const [reviewsLoading, setReviewsLoading] = useState(false)
   const [notFound, setNotFound] = useState(false)
+  const [pop, setPop] = useState(0)
 
   // Fetch product
   useEffect(() => {
@@ -246,6 +248,7 @@ export default function ProductDetailPage() {
         .then(() => toast.success('Removed from wishlist'))
         .catch(() => toast.error('Failed to update wishlist'))
     } else {
+      setPop((n) => n + 1)
       dispatch(addToWishlist(productId))
         .unwrap()
         .then(() => toast.success('Added to wishlist'))
@@ -444,7 +447,14 @@ export default function ProductDetailPage() {
               aria-pressed={isWishlisted}
               className={isWishlisted ? 'border-storefront-sale text-storefront-sale' : ''}
             >
-              {isWishlisted ? '♥ Wishlisted' : '♡ Wishlist'}
+              <Heart
+                key={pop}
+                size={18}
+                strokeWidth={2}
+                className={`mr-1.5 ${pop && isWishlisted ? 'heart-pop' : ''}`}
+                fill={isWishlisted ? 'currentColor' : 'none'}
+              />
+              {isWishlisted ? 'Wishlisted' : 'Wishlist'}
             </Button>
           </div>
         </div>

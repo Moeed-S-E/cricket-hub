@@ -9,7 +9,7 @@ import { fetchProducts, selectProducts, selectProductsLoading } from '../store/p
 import ProductCard from '../components/ProductCard'
 import Button from '../components/ui/Button'
 import { optimizeImage } from '../lib/image'
-import { cachedGet } from '../lib/api'
+import { cachedGet, peekCache } from '../lib/api'
 
 // ─── Skeletons ────────────────────────────────────────────────────────────────
 
@@ -150,6 +150,11 @@ function BestSellerCard({ product }) {
   )
 }
 
+function fromCache(url, params, key) {
+  const d = peekCache(url, params ? { params } : {})?.data
+  return d?.[key] ?? d?.items ?? []
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function HomePage() {
@@ -157,17 +162,18 @@ export default function HomePage() {
   const newArrivals = useSelector(selectProducts)
   const productsLoading = useSelector(selectProductsLoading)
 
-  const [categories, setCategories] = useState([])
-  const [categoriesLoading, setCategoriesLoading] = useState(true)
+  // Start from cached data (if any) so returning to Home never flashes empty skeletons
+  const [categories, setCategories] = useState(() => fromCache('/categories', undefined, 'categories'))
+  const [categoriesLoading, setCategoriesLoading] = useState(categories.length === 0)
 
-  const [brands, setBrands] = useState([])
-  const [brandsLoading, setBrandsLoading] = useState(true)
+  const [brands, setBrands] = useState(() => fromCache('/brands', undefined, 'brands'))
+  const [brandsLoading, setBrandsLoading] = useState(brands.length === 0)
 
-  const [bestSellers, setBestSellers] = useState([])
-  const [bestSellersLoading, setBestSellersLoading] = useState(true)
+  const [bestSellers, setBestSellers] = useState(() => fromCache('/products', { sort: 'popular', limit: 6 }, 'products'))
+  const [bestSellersLoading, setBestSellersLoading] = useState(bestSellers.length === 0)
 
-  const [topRated, setTopRated] = useState([])
-  const [topRatedLoading, setTopRatedLoading] = useState(true)
+  const [topRated, setTopRated] = useState(() => fromCache('/products', { sort: 'top_rated', limit: 4 }, 'products'))
+  const [topRatedLoading, setTopRatedLoading] = useState(topRated.length === 0)
 
   // New arrivals
   useEffect(() => {
@@ -177,7 +183,6 @@ export default function HomePage() {
   // Categories
   useEffect(() => {
     let cancelled = false
-    setCategoriesLoading(true)
     cachedGet('/categories')
       .then(({ data }) => {
         if (!cancelled) setCategories(data.categories ?? data.items ?? data ?? [])
@@ -190,7 +195,6 @@ export default function HomePage() {
   // Brands
   useEffect(() => {
     let cancelled = false
-    setBrandsLoading(true)
     cachedGet('/brands')
       .then(({ data }) => {
         if (!cancelled) setBrands(data.brands ?? data.items ?? data ?? [])
@@ -203,7 +207,6 @@ export default function HomePage() {
   // Best sellers
   useEffect(() => {
     let cancelled = false
-    setBestSellersLoading(true)
     cachedGet('/products', { params: { sort: 'popular', limit: 6 } })
       .then(({ data }) => {
         if (!cancelled)
@@ -217,7 +220,6 @@ export default function HomePage() {
   // Top rated
   useEffect(() => {
     let cancelled = false
-    setTopRatedLoading(true)
     cachedGet('/products', { params: { sort: 'top_rated', limit: 4 } })
       .then(({ data }) => {
         if (!cancelled)

@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
-import api, { cachedGet } from '../lib/api'
+import api, { cachedGet, peekCache, peekProduct } from '../lib/api'
 
 export const fetchProducts = createAsyncThunk(
   'products/fetchProducts',
@@ -37,9 +37,18 @@ const productSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(fetchProducts.pending, (state) => {
-        state.loading = true
+      .addCase(fetchProducts.pending, (state, action) => {
         state.error = null
+        // Cached list: show it immediately (it is refreshed by the thunk if expired)
+        const hit = peekCache('/products', { params: action.meta.arg ?? {} })
+        if (hit) {
+          const d = hit.data
+          state.items = d.data?.products ?? d.products ?? d.items ?? []
+          state.meta = d.meta ?? d.data?.meta ?? null
+          state.loading = false
+        } else {
+          state.loading = true
+        }
       })
       .addCase(fetchProducts.fulfilled, (state, action) => {
         state.loading = false
@@ -53,10 +62,15 @@ const productSlice = createSlice({
         state.error = action.payload
       })
 
-      .addCase(fetchProduct.pending, (state) => {
-        state.loading = true
+      .addCase(fetchProduct.pending, (state, action) => {
         state.error = null
-        state.current = null
+        // Show cached detail, else the list summary, instead of a blank skeleton
+        const slug = action.meta.arg
+        const hit = peekCache(`/products/${slug}`)
+        const d = hit?.data
+        const seed = d ? (d.data?.product ?? d.product ?? d) : peekProduct(slug)
+        state.current = seed ?? null
+        state.loading = !seed
       })
       .addCase(fetchProduct.fulfilled, (state, action) => {
         state.loading = false

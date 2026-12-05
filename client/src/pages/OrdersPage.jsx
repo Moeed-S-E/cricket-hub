@@ -75,12 +75,12 @@ export default function OrdersPage() {
     setLoading(true)
     try {
       const params = { page: pg, limit: LIMIT }
-      if (status !== 'All') params.status = status.toLowerCase()
+      if (status !== 'All') params.status = status
       const { data } = await api.get('/orders', { params })
       setOrders(data.orders ?? data ?? [])
       setTotalPages(data.meta?.totalPages ?? 1)
     } catch (err) {
-      toast.error(err.response?.data?.message ?? 'Failed to load orders')
+      toast.error(err.response?.data?.error?.message ?? err.response?.data?.message ?? 'Failed to load orders')
     } finally {
       setLoading(false)
     }

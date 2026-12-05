@@ -64,6 +64,7 @@ async function getDashboard({ days = 30, lowStockThreshold } = {}) {
       include: {
         category: { select: { id: true, name: true, slug: true } },
         brand: { select: { id: true, name: true, slug: true } },
+        images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }], take: 1 },
       },
     }),
     prisma.product.findMany({

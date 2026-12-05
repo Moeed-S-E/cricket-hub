@@ -9,6 +9,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import AdminRoute from './components/AdminRoute'
 
 import { fetchMe } from './store/authSlice'
+import { fetchWishlist } from './store/wishlistSlice'
 import { fetchCart } from './store/cartSlice'
 import { selectIsAuthenticated } from './store/authSlice'
 import { cachedGet } from './lib/api'
@@ -66,6 +67,7 @@ export default function App() {
     if (token) {
       dispatch(fetchMe()).then(() => {
         dispatch(fetchCart())
+        dispatch(fetchWishlist())
       })
     }
   }, [dispatch]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -88,8 +90,10 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    // Runs on login/register (token set) and on logout (state is cleared by the slices)
     if (isAuthenticated) {
       dispatch(fetchCart())
+      dispatch(fetchWishlist())
     }
   }, [isAuthenticated, dispatch])
 

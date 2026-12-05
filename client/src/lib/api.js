@@ -35,6 +35,28 @@ export function clearApiCache() {
   getCache.clear()
 }
 
+const cacheKey = (url, config = {}) => `${url}?${JSON.stringify(config.params ?? {})}`
+
+// Synchronous read of a cached response, even if expired (stale-while-revalidate:
+// show the old data instantly, refresh in the background).
+export function peekCache(url, config = {}) {
+  return getCache.get(cacheKey(url, config))?.response ?? null
+}
+
+// Product summaries seen in any cached list, indexed by slug. Lets the detail page
+// render instantly from the card the user just clicked.
+const productIndex = new Map()
+function indexProducts(response) {
+  const list = response?.data?.products
+  if (Array.isArray(list)) list.forEach((p) => p?.slug && productIndex.set(p.slug, p))
+}
+export function peekProduct(slug) {
+  return productIndex.get(slug) ?? null
+}
+
+// Writes that cannot change public catalogue data must not wipe the cache
+const NON_CATALOG_WRITES = ['/auth', '/cart', '/wishlist']
+
 // Retry GETs that failed because of the network or a 5xx (e.g. API waking up, DB reconnecting)
 const RETRY_DELAYS_MS = [700, 1800, 4000]
 async function getWithRetry(url, config) {
@@ -51,7 +73,7 @@ async function getWithRetry(url, config) {
 }
 
 export function cachedGet(url, config = {}, ttl = CACHE_TTL_MS) {
-  const key = `${url}?${JSON.stringify(config.params ?? {})}`
+  const key = cacheKey(url, config)
   const hit = getCache.get(key)
   if (hit && hit.expires > Date.now()) return Promise.resolve(hit.response)
   if (inFlight.has(key)) return inFlight.get(key)
@@ -59,6 +81,7 @@ export function cachedGet(url, config = {}, ttl = CACHE_TTL_MS) {
   const request = getWithRetry(url, config)
     .then((response) => {
       getCache.set(key, { expires: Date.now() + ttl, response })
+      indexProducts(response)
       return response
     })
     .finally(() => inFlight.delete(key))
@@ -68,7 +91,9 @@ export function cachedGet(url, config = {}, ttl = CACHE_TTL_MS) {
 
 api.interceptors.request.use((config) => {
   const method = (config.method ?? 'get').toLowerCase()
-  if (method !== 'get') getCache.clear()
+  if (method !== 'get' && !NON_CATALOG_WRITES.some((p) => (config.url ?? '').startsWith(p))) {
+    getCache.clear()
+  }
   const token = localStorage.getItem('token')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`

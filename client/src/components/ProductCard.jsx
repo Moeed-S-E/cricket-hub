@@ -1,12 +1,15 @@
+import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate, Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { Heart } from 'lucide-react'
 import { addToCart } from '../store/cartSlice'
 import { addToWishlist, removeFromWishlist, selectIsInWishlist } from '../store/wishlistSlice'
 import { selectIsAuthenticated } from '../store/authSlice'
 import Button from './ui/Button'
 import Badge from './ui/Badge'
 import { optimizeImage } from '../lib/image'
+import { cachedGet } from '../lib/api'
 
 function StarRating({ rating = 0, max = 5 }) {
   return (
@@ -28,13 +31,13 @@ function StockBadge({ status }) {
   }
   if (status === 'LOW_STOCK') {
     return (
-      <Badge className="bg-yellow-100 text-yellow-800 border border-yellow-300">
+      <Badge className="bg-yellow-100 text-yellow-800 ">
         Low Stock
       </Badge>
     )
   }
   return (
-    <Badge className="bg-green-100 text-green-800 border border-green-300">
+    <Badge className="bg-green-100 text-green-800 ">
       In Stock
     </Badge>
   )
@@ -45,6 +48,8 @@ export default function ProductCard({ product }) {
   const navigate = useNavigate()
   const isAuthenticated = useSelector(selectIsAuthenticated)
   const isWishlisted = useSelector(selectIsInWishlist(product?.id ?? product?._id))
+
+  const [pop, setPop] = useState(0)
 
   if (!product) return null
 
@@ -103,6 +108,7 @@ export default function ProductCard({ product }) {
         .then(() => toast.success('Removed from wishlist'))
         .catch(() => toast.error('Failed to update wishlist'))
     } else {
+      setPop((n) => n + 1)
       dispatch(addToWishlist(productId))
         .unwrap()
         .then(() => toast.success('Added to wishlist'))
@@ -113,6 +119,8 @@ export default function ProductCard({ product }) {
   return (
     <article
       onClick={handleCardClick}
+      onMouseEnter={() => cachedGet(`/products/${slug}`).catch(() => {})}
+      onTouchStart={() => cachedGet(`/products/${slug}`).catch(() => {})}
       className="group relative flex flex-col overflow-hidden rounded-md border border-storefront-border bg-storefront-surface cursor-pointer transition-shadow duration-200 hover:shadow-lg hover:shadow-black/10"
     >
       {/* Wishlist button */}
@@ -121,7 +129,13 @@ export default function ProductCard({ product }) {
         aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
         className={`absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-storefront-border bg-storefront-surface/90 text-base transition-colors hover:bg-storefront-subtle ${isWishlisted ? 'text-storefront-sale' : 'text-storefront-muted'}`}
       >
-        {isWishlisted ? '♥' : '♡'}
+        <Heart
+          key={pop}
+          size={16}
+          strokeWidth={2}
+          className={pop && isWishlisted ? 'heart-pop' : ''}
+          fill={isWishlisted ? 'currentColor' : 'none'}
+        />
       </button>
 
       {/* Discount badge */}

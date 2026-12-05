@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import api from '../lib/api'
+import { loginUser, registerUser, logoutUser } from './authSlice'
 
 export const fetchWishlist = createAsyncThunk(
   'wishlist/fetchWishlist',
@@ -42,6 +43,8 @@ const wishlistSlice = createSlice({
   initialState: {
     items: [],
     loading: false,
+    // Optimistic overlay: { [productId]: true (added) | false (removed) } while a request is in flight
+    optimistic: {},
   },
   reducers: {},
   extraReducers: (builder) => {
@@ -58,25 +61,55 @@ const wishlistSlice = createSlice({
       state.loading = false
     }
 
+    const clearAll = (state) => {
+      state.items = []
+      state.optimistic = {}
+      state.loading = false
+    }
+
     builder
       .addCase(fetchWishlist.pending, handlePending)
       .addCase(fetchWishlist.fulfilled, handleWishlistFulfilled)
       .addCase(fetchWishlist.rejected, handleRejected)
 
-      .addCase(addToWishlist.pending, handlePending)
-      .addCase(addToWishlist.fulfilled, handleWishlistFulfilled)
-      .addCase(addToWishlist.rejected, handleRejected)
+      .addCase(addToWishlist.pending, (state, action) => {
+        state.optimistic[action.meta.arg] = true
+      })
+      .addCase(addToWishlist.fulfilled, (state, action) => {
+        delete state.optimistic[action.meta.arg]
+        handleWishlistFulfilled(state, action)
+      })
+      .addCase(addToWishlist.rejected, (state, action) => {
+        delete state.optimistic[action.meta.arg]
+      })
 
-      .addCase(removeFromWishlist.pending, handlePending)
-      .addCase(removeFromWishlist.fulfilled, handleWishlistFulfilled)
-      .addCase(removeFromWishlist.rejected, handleRejected)
+      .addCase(removeFromWishlist.pending, (state, action) => {
+        state.optimistic[action.meta.arg] = false
+      })
+      .addCase(removeFromWishlist.fulfilled, (state, action) => {
+        delete state.optimistic[action.meta.arg]
+        handleWishlistFulfilled(state, action)
+      })
+      .addCase(removeFromWishlist.rejected, (state, action) => {
+        delete state.optimistic[action.meta.arg]
+      })
+
+      // Reset on auth change so one user's hearts never show for another
+      .addCase(loginUser.fulfilled, clearAll)
+      .addCase(registerUser.fulfilled, clearAll)
+      .addCase(logoutUser.pending, clearAll)
+      .addCase(logoutUser.fulfilled, clearAll)
   },
 })
 
 export const selectWishlistItems = (state) => state.wishlist.items
-export const selectIsInWishlist = (productId) => (state) =>
-  state.wishlist.items.some(
-    (item) => (item.productId ?? item._id ?? item.id) === productId,
+export const selectIsInWishlist = (productId) => (state) => {
+  const pending = state.wishlist.optimistic[productId]
+  if (pending !== undefined) return pending
+  // Server entries are { id, product: { id, ... } }
+  return state.wishlist.items.some(
+    (item) => (item.product?.id ?? item.productId) === productId,
   )
+}
 
 export default wishlistSlice.reducer

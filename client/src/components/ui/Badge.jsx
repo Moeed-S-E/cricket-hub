@@ -9,7 +9,7 @@ export default function Badge({ variant = 'default', className = '', ...props })
 
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs leading-5 font-semibold whitespace-nowrap ${variantClass} ${className}`.trim()}
+      className={`inline-flex w-fit items-center rounded-sm px-2.5 py-1 text-xs leading-5 font-semibold whitespace-nowrap ${variantClass} ${className}`.trim()}
       {...props}
     />
   )

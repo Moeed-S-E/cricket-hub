@@ -6,7 +6,16 @@ function notFoundHandler(req, _res, next) {
   next(new NotFoundError(`Route not found: ${req.method} ${req.originalUrl}`, 'ROUTE_NOT_FOUND'));
 }
 
+const DB_DOWN_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017', 'P2024']);
+
 function mapPrismaError(err) {
+  if (err instanceof Prisma.PrismaClientInitializationError || DB_DOWN_CODES.has(err?.code)) {
+    return {
+      statusCode: 503,
+      code: 'DATABASE_UNAVAILABLE',
+      message: 'Service temporarily unavailable. Please try again in a moment.',
+    };
+  }
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === 'P2002') {
       const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : err.meta?.target || 'field';

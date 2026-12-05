@@ -5,39 +5,42 @@ import api from '../../lib/api'
 import Button from '../../components/ui/Button'
 import Card, { CardContent } from '../../components/ui/Card'
 
-const ORDER_STATUSES = ['pending', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded']
-const PAYMENT_METHODS = ['card', 'cod', 'bank_transfer']
-const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded']
+// Values must match the server enums exactly (Prisma: OrderStatus, PaymentMethod, PaymentStatus)
+const ORDER_STATUSES = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled']
+const PAYMENT_METHODS = ['COD', 'CARD']
+const PAYMENT_STATUSES = ['Pending', 'Paid', 'Failed', 'Refunded']
 
+// Mirrors ALLOWED_ORDER_TRANSITIONS in server/src/modules/admin/admin.service.js
 const STATUS_TRANSITIONS = {
-  pending: ['processing', 'cancelled'],
-  processing: ['shipped', 'cancelled'],
-  shipped: ['delivered', 'cancelled'],
-  delivered: ['refunded'],
-  cancelled: [],
-  refunded: [],
+  Pending: ['Processing', 'Shipped', 'Delivered', 'Cancelled'],
+  Processing: ['Shipped', 'Delivered', 'Cancelled'],
+  Shipped: ['Delivered', 'Cancelled'],
+  Delivered: [],
+  Cancelled: [],
 }
 
 const STATUS_COLORS = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  processing: 'bg-blue-100 text-blue-800',
-  shipped: 'bg-purple-100 text-purple-800',
-  delivered: 'bg-green-100 text-green-800',
-  cancelled: 'bg-red-100 text-red-800',
-  refunded: 'bg-gray-100 text-gray-700',
+  Pending: 'bg-yellow-100 text-yellow-800',
+  Processing: 'bg-blue-100 text-blue-800',
+  Shipped: 'bg-purple-100 text-purple-800',
+  Delivered: 'bg-green-100 text-green-800',
+  Cancelled: 'bg-red-100 text-red-800',
 }
 
 const PAY_STATUS_COLORS = {
-  paid: 'bg-green-100 text-green-800',
-  pending: 'bg-yellow-100 text-yellow-800',
-  failed: 'bg-red-100 text-red-800',
-  refunded: 'bg-gray-100 text-gray-700',
+  Paid: 'bg-green-100 text-green-800',
+  Pending: 'bg-yellow-100 text-yellow-800',
+  Failed: 'bg-red-100 text-red-800',
+  Refunded: 'bg-gray-100 text-gray-700',
 }
+
+const errorMessage = (err, fallback) =>
+  err.response?.data?.error?.message ?? err.response?.data?.message ?? fallback
 
 function StatusBadge({ status, colorMap }) {
   const cls = (colorMap ?? STATUS_COLORS)[status] ?? 'bg-storefront-subtle text-storefront-ink'
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${cls}`}>
+    <span className={`inline-flex w-fit items-center rounded-sm px-2.5 py-0.5 text-xs font-semibold ${cls}`}>
       {status}
     </span>
   )
@@ -59,7 +62,7 @@ function StatusModal({ order, onClose, onUpdated }) {
       onUpdated()
       onClose()
     } catch (err) {
-      toast.error(err.response?.data?.message ?? 'Update failed')
+      toast.error(errorMessage(err, 'Update failed'))
     } finally {
       setSaving(false)
     }
@@ -172,8 +175,8 @@ export default function AdminOrdersPage() {
     if (status) params.status = status
     if (paymentMethod) params.paymentMethod = paymentMethod
     if (paymentStatus) params.paymentStatus = paymentStatus
-    if (dateFrom) params.dateFrom = dateFrom
-    if (dateTo) params.dateTo = dateTo
+    if (dateFrom) params.startDate = dateFrom
+    if (dateTo) params.endDate = `${dateTo}T23:59:59.999`
 
     api
       .get('/admin/orders', { params })
@@ -181,7 +184,7 @@ export default function AdminOrdersPage() {
         setOrders(data.data?.orders ?? data.orders ?? [])
         setMeta(data.data?.meta ?? data.meta ?? { total: 0, page: 1, limit: 20, pages: 1 })
       })
-      .catch((err) => toast.error(err.response?.data?.message ?? 'Failed to load orders'))
+      .catch((err) => toast.error(errorMessage(err, 'Failed to load orders')))
       .finally(() => setLoading(false))
   }, [page, debouncedSearch, status, paymentMethod, paymentStatus, dateFrom, dateTo])
 
@@ -299,18 +302,18 @@ export default function AdminOrdersPage() {
                   >
                     <td className="px-5 py-3 font-mono text-xs whitespace-nowrap">{order.orderNumber}</td>
                     <td className="px-5 py-3 max-w-[160px]">
-                      <p className="truncate font-semibold">{order.customer?.name ?? '—'}</p>
-                      <p className="truncate text-xs text-storefront-muted">{order.customer?.email ?? ''}</p>
+                      <p className="truncate font-semibold">{order.user?.name ?? '—'}</p>
+                      <p className="truncate text-xs text-storefront-muted">{order.user?.email ?? ''}</p>
                     </td>
                     <td className="px-5 py-3">
                       <StatusBadge status={order.status} />
                     </td>
                     <td className="px-5 py-3">
-                      <p className="text-xs capitalize">{order.paymentMethod ?? '—'}</p>
-                      <StatusBadge status={order.paymentStatus ?? 'pending'} colorMap={PAY_STATUS_COLORS} />
+                      <p className="text-xs">{order.paymentMethod ?? '—'}</p>
+                      <StatusBadge status={order.paymentStatus ?? 'Pending'} colorMap={PAY_STATUS_COLORS} />
                     </td>
                     <td className="px-5 py-3 text-right font-semibold whitespace-nowrap">
-                      ${Number(order.total ?? order.totalAmount ?? 0).toFixed(2)}
+                      Rs {Math.round(Number(order.total ?? 0)).toLocaleString('en-US')}
                     </td>
                     <td className="px-5 py-3 text-xs text-storefront-muted whitespace-nowrap">
                       {new Date(order.createdAt).toLocaleDateString()}

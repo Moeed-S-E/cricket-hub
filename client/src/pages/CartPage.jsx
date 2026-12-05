@@ -42,7 +42,7 @@ function CartRow({ item, onQuantityChange, onRemove, busy }) {
   }
   const inc = () => onQuantityChange(id, quantity + 1)
 
-  const image = imageUrl(product?.images?.[0]) ?? product?.image ?? null
+  const image = imageUrl(product?.images?.[0]) ?? imageUrl(product?.image) ?? null
   const name = product?.name ?? 'Product'
   const slug = product?.slug ?? product?.id ?? ''
 
